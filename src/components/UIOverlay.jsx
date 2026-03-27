@@ -12,19 +12,26 @@ function DataCard({ label, value }) {
   );
 }
 
-// Main overlay for selected body details
-export default function UIOverlay({ body, onClose }) {
+// Right-side text details panel for the split-screen overlay
+export default function UIOverlay({ body, onClose, onNext, onPrev }) {
   if (!body) return null;
 
   return (
-    <div className="w-full h-full bg-slate-950/40 backdrop-blur-xl border-l border-white/10 shadow-[inset_0_0_100px_rgba(0,0,0,0.8)] flex flex-col pt-16 px-8 lg:px-16 text-slate-50 overflow-y-auto">
+    <div className="w-full h-full flex flex-col pt-10 px-10 text-slate-50 overflow-y-auto">
       
       <button 
         onClick={onClose}
-        className="self-start mb-8 text-cyan-400/80 hover:text-cyan-300 transition-colors flex items-center gap-2 group tracking-[0.2em] uppercase text-xs font-bold"
+        className="group flex items-center gap-3 px-6 py-3 rounded-full bg-white/5 border border-white/10 hover:bg-white/15 hover:border-white/30 transition-all duration-300 backdrop-blur-md cursor-pointer w-fit mb-8"
       >
-        <span className="group-hover:-translate-x-1 transition-transform">←</span>
-        Back to System
+        {/* Animated Arrow */}
+        <span className="text-white/70 group-hover:text-white transform group-hover:-translate-x-1 transition-all duration-300">
+          &larr;
+        </span>
+        
+        {/* Button Text */}
+        <span className="text-white/70 group-hover:text-white text-xs uppercase tracking-[0.2em] font-medium transition-colors duration-300">
+          Back to System
+        </span>
       </button>
       
       <div className="mb-10">
@@ -40,6 +47,17 @@ export default function UIOverlay({ body, onClose }) {
               {body.moonsCount} {body.moonsCount === 1 ? 'Moon' : 'Moons'}
             </span>
           )}
+        </div>
+
+        {/* Directory Navigation */}
+        <div className="flex items-center gap-4 mt-4">
+          <button onClick={onPrev} className="w-10 h-10 flex items-center justify-center rounded-full bg-white/5 border border-white/10 hover:bg-white/20 transition-all text-white/70 hover:text-white cursor-pointer">
+            &larr;
+          </button>
+          <span className="text-white/50 text-xs tracking-widest uppercase">Browse</span>
+          <button onClick={onNext} className="w-10 h-10 flex items-center justify-center rounded-full bg-white/5 border border-white/10 hover:bg-white/20 transition-all text-white/70 hover:text-white cursor-pointer">
+            &rarr;
+          </button>
         </div>
       </div>
 
@@ -69,7 +87,7 @@ export default function UIOverlay({ body, onClose }) {
       </div>
 
       <div className="mt-8 py-8 border-t border-white/10 text-center text-slate-500 text-[10px] font-bold tracking-[0.3em] uppercase opacity-50">
-        Awwwards-Level Graphics • Solar System
+      • Solar System
       </div>
     </div>
   );

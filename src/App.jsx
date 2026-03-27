@@ -1,21 +1,33 @@
 import React, { useState } from 'react';
-import * as THREE from 'three';
 import SolarSystem from './components/SolarSystem';
 import UIOverlay from './components/UIOverlay';
+import PlanetViewer from './components/PlanetViewer';
 import ErrorBoundary from './components/ErrorBoundary';
+import { solarSystemData } from './solarSystemData';
 
 function App() {
   const [selectedBody, setSelectedBody] = useState(null);
-  const [targetMesh, setTargetMesh] = useState(null);
 
-  const handleBodySelect = (bodyData, mesh) => {
+  const handleBodySelect = (bodyData) => {
     setSelectedBody(bodyData);
-    setTargetMesh(mesh || null);
   };
 
   const handleCloseOverlay = () => {
     setSelectedBody(null);
-    setTargetMesh(null); // Reset camera target to Sun
+  };
+
+  const handleNextPlanet = () => {
+    if (!selectedBody) return;
+    const currentIndex = solarSystemData.findIndex(b => b.id === selectedBody.id);
+    const nextIndex = (currentIndex + 1) % solarSystemData.length;
+    setSelectedBody(solarSystemData[nextIndex]);
+  };
+
+  const handlePrevPlanet = () => {
+    if (!selectedBody) return;
+    const currentIndex = solarSystemData.findIndex(b => b.id === selectedBody.id);
+    const prevIndex = (currentIndex - 1 + solarSystemData.length) % solarSystemData.length;
+    setSelectedBody(solarSystemData[prevIndex]);
   };
 
   return (
@@ -24,7 +36,7 @@ function App() {
       {/* 3D Canvas Full Background */}
       <div className="absolute inset-0 z-0 bg-black">
         <ErrorBoundary>
-          <SolarSystem onBodySelect={handleBodySelect} targetMesh={targetMesh} />
+          <SolarSystem onBodySelect={handleBodySelect} />
         </ErrorBoundary>
 
         {/* Global Title header visible centrally when no body selected */}
@@ -39,11 +51,37 @@ function App() {
         </div>
       </div>
 
-      {/* Split Screen Side Panel (Overlay right side) */}
-      <div className={`absolute top-0 right-0 h-full w-full md:w-[45%] z-20 pointer-events-auto transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] shadow-[-20px_0_50px_rgba(0,0,0,0.8)]
-        ${selectedBody ? 'translate-x-0' : 'translate-x-full'}`}>
-        <UIOverlay body={selectedBody} onClose={handleCloseOverlay} />
-      </div>
+      {/* Explore Directory Button (visible when no planet selected) */}
+      {!selectedBody && (
+        <div className="absolute bottom-10 left-1/2 transform -translate-x-1/2 z-50">
+          <button 
+            onClick={() => setSelectedBody(solarSystemData[0])} 
+            className="px-8 py-4 rounded-full bg-white/5 border border-white/10 hover:bg-white/15 hover:border-white/30 transition-all duration-300 backdrop-blur-md text-white tracking-[0.2em] text-sm uppercase font-medium"
+          >
+            Explore Directory
+          </button>
+        </div>
+      )}
+
+      {/* Full-Screen Split-Screen Overlay */}
+      {selectedBody && (
+        <div className="absolute inset-0 z-50 flex flex-row bg-black/60 backdrop-blur-md">
+          {/* Left Side: Massive 3D Viewer */}
+          <div className="flex-1 relative h-full cursor-grab active:cursor-grabbing">
+            <PlanetViewer data={selectedBody} />
+          </div>
+
+          {/* Right Side: Text Details Panel */}
+          <div className="w-[450px] h-full bg-[#050810]/90 border-l border-white/10 overflow-y-auto flex flex-col shadow-2xl">
+            <UIOverlay 
+              body={selectedBody} 
+              onClose={handleCloseOverlay} 
+              onNext={handleNextPlanet}
+              onPrev={handlePrevPlanet}
+            />
+          </div>
+        </div>
+      )}
 
     </main>
   );

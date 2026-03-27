@@ -2,6 +2,7 @@ import React, { useRef, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
+import OrbitPath from './OrbitPath';
 
 function TexturedMaterial({ type, textureUrl, color }) {
   const texture = useTexture(textureUrl);
@@ -9,11 +10,9 @@ function TexturedMaterial({ type, textureUrl, color }) {
   texture.colorSpace = THREE.SRGBColorSpace;
   
   return type === "Star" ? (
-    <meshStandardMaterial 
+    <meshBasicMaterial 
       map={texture} 
-      emissive={color} 
-      emissiveMap={texture} 
-      emissiveIntensity={4} 
+      color={[2, 1.5, 0.5]} 
       toneMapped={false} 
     />
   ) : (
@@ -23,9 +22,35 @@ function TexturedMaterial({ type, textureUrl, color }) {
 
 function BasicMaterial({ type, color }) {
   return type === "Star" ? (
-    <meshStandardMaterial color={color} emissive={color} emissiveIntensity={4} toneMapped={false} />
+    <meshBasicMaterial color={[2, 1.5, 0.5]} toneMapped={false} />
   ) : (
     <meshStandardMaterial color={color} roughness={0.7} metalness={0.2} />
+  );
+}
+
+// Atmospheric rim-light glow configuration per planet
+const ATMOSPHERE_CONFIG = {
+  earth: { color: '#5599ff', opacity: 0.12 },
+  venus: { color: '#ffcc77', opacity: 0.10 },
+  mars:  { color: '#ff7744', opacity: 0.08 },
+};
+
+function AtmosphericGlow({ planetId, radius }) {
+  const config = ATMOSPHERE_CONFIG[planetId];
+  if (!config) return null;
+
+  return (
+    <mesh scale={[1.05, 1.05, 1.05]}>
+      <sphereGeometry args={[radius, 64, 64]} />
+      <meshBasicMaterial 
+        color={config.color} 
+        transparent={true} 
+        opacity={config.opacity} 
+        blending={THREE.AdditiveBlending} 
+        side={THREE.BackSide} 
+        depthWrite={false} 
+      />
+    </mesh>
   );
 }
 
@@ -124,17 +149,22 @@ const Planet = React.memo(({ data, onBodyClick, isMoon = false }) => {
           <BasicMaterial type={type} color={color} />
         )}
 
+        {/* Atmospheric rim-light glow for Earth, Venus, Mars */}
+        <AtmosphericGlow planetId={data.id} radius={radius} />
+
         {hasRings && ringTextureUrl && (
           <SaturnRings radius={radius} ringTextureUrl={ringTextureUrl} />
         )}
 
         {moons && moons.map(moon => (
-          <Planet 
-            key={moon.id} 
-            data={moon} 
-            onBodyClick={onBodyClick} 
-            isMoon={true} 
-          />
+          <React.Fragment key={moon.id}>
+            <OrbitPath radius={moon.distanceFromPlanet} />
+            <Planet 
+              data={moon} 
+              onBodyClick={onBodyClick} 
+              isMoon={true} 
+            />
+          </React.Fragment>
         ))}
       </mesh>
     </group>
