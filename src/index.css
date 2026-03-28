@@ -1,3 +1,12 @@
+@font-face {
+  font-family: 'SolarSystem';
+  src: url('/fonts/SolarSystem.otf') format('opentype'),
+       url('/fonts/SolarSystem.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 @import "tailwindcss";
 
 body {
@@ -5,7 +14,7 @@ body {
   overflow: hidden;
   background-color: #000;
   color: #fff;
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: 'SolarSystem', sans-serif;
 }
 
 #root {

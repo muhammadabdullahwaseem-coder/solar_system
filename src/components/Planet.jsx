@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ function TexturedMaterial({ type, textureUrl, color }) {
   return type === "Star" ? (
     <meshBasicMaterial 
       map={texture} 
-      color={[2, 1.5, 0.5]} 
+      color={[2.5, 2.0, 1.0]} 
       toneMapped={false} 
     />
   ) : (
@@ -22,7 +22,7 @@ function TexturedMaterial({ type, textureUrl, color }) {
 
 function BasicMaterial({ type, color }) {
   return type === "Star" ? (
-    <meshBasicMaterial color={[2, 1.5, 0.5]} toneMapped={false} />
+    <meshBasicMaterial color={[2.5, 2.0, 1.0]} toneMapped={false} />
   ) : (
     <meshStandardMaterial color={color} roughness={0.7} metalness={0.2} />
   );
@@ -93,6 +93,47 @@ function SaturnRings({ radius, ringTextureUrl }) {
   );
 }
 
+function SunLayers({ radius }) {
+  const coronaRef = useRef();
+  const pulseRef = useRef();
+
+  useFrame((state) => {
+    const time = state.clock.elapsedTime;
+    if (coronaRef.current) {
+      coronaRef.current.scale.setScalar(1.15 + Math.sin(time * 2) * 0.05);
+    }
+    if (pulseRef.current) {
+      pulseRef.current.scale.setScalar(1.25 + Math.sin(time * 2) * 0.05);
+    }
+  });
+
+  return (
+    <>
+      <mesh ref={coronaRef}>
+        <sphereGeometry args={[radius, 64, 64]} />
+        <meshBasicMaterial 
+          color="#ffaa00"
+          transparent={true}
+          opacity={0.3}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+
+      <mesh ref={pulseRef}>
+        <sphereGeometry args={[radius, 64, 64]} />
+        <meshBasicMaterial 
+          color="#ff7700"
+          transparent={true}
+          opacity={0.15}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+    </>
+  );
+}
+
 const Planet = React.memo(({ data, onBodyClick, isMoon = false }) => {
   const planetRef = useRef();
   const orbitGroupRef = useRef();
@@ -104,16 +145,21 @@ const Planet = React.memo(({ data, onBodyClick, isMoon = false }) => {
   const distance = isMoon ? data.distanceFromPlanet : distanceFromSun;
 
   useFrame((state) => {
-    // Speed multiplier for animations
-    const TIME_SCALE = 60;
+    // Cranked back up from 0.5 so the movement is actually visible!
+    const TIME_SCALE = 15; 
     const time = state.clock.elapsedTime * TIME_SCALE;
 
-    // Update local rotation and orbital position
     if (planetRef.current) {
-      planetRef.current.rotation.y = rotationSpeed * time;
+      // Keep the planet rotation snappy so the textures look alive
+      planetRef.current.rotation.y = rotationSpeed * time * 0.5;
     }
+
     if (orbitGroupRef.current) {
-      orbitGroupRef.current.rotation.y = orbitalSpeed * time;
+      const safeDistance = Math.max(distance, 1); 
+      // Adjusted the multiplier so outer planets don't freeze completely
+      const keplerDampener = 40 / Math.sqrt(safeDistance); 
+      
+      orbitGroupRef.current.rotation.y = orbitalSpeed * keplerDampener * time;
     }
   });
 
@@ -151,6 +197,8 @@ const Planet = React.memo(({ data, onBodyClick, isMoon = false }) => {
 
         {/* Atmospheric rim-light glow for Earth, Venus, Mars */}
         <AtmosphericGlow planetId={data.id} radius={radius} />
+        
+        {type === 'Star' && <SunLayers radius={radius} />}
 
         {hasRings && ringTextureUrl && (
           <SaturnRings radius={radius} ringTextureUrl={ringTextureUrl} />

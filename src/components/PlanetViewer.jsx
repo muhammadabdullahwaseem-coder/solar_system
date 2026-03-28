@@ -1,7 +1,8 @@
 import React, { useRef, useEffect, Suspense } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { useTexture, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
+
 
 // Scale factor to normalize all bodies to fit the viewer
 function getDisplayScale(data) {
@@ -89,8 +90,7 @@ export default function PlanetViewer({ data }) {
     <div className="w-full h-full">
       <Canvas
         gl={{ alpha: true, antialias: true }}
-        camera={{ position: [0, 2, 8], fov: 45 }}
-        
+        camera={{ position: [0, 1, 8], fov: 45 }}
       >
         <Suspense fallback={null}>
           {/* High ambient light to reveal the dark side */}
@@ -105,7 +105,7 @@ export default function PlanetViewer({ data }) {
           {/* Back Rim Light to give the sphere a 3D pop off the background */}
           <directionalLight position={[0, -5, -5]} intensity={1.5} color="#ffffff" />
 
-          <OrbitControls enableZoom={true} enablePan={false} autoRotate={true} autoRotateSpeed={0.5} makeDefault />
+          <OrbitControls enableZoom={true} enablePan={false} autoRotate={false} makeDefault />
 
           <ViewerPlanet data={data} />
         </Suspense>
